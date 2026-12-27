@@ -246,7 +246,18 @@ err_vmx: movw   $msg_vmx, %dx
         jmp     fail
 err_xms: movw   $msg_xms, %dx
         jmp     fail
-err_file: movw  $msg_file, %dx
+err_file: movw  $msg_file, %dx         # "cannot read", then the file's name
+        movb    $9, %ah
+        int     $0x21
+        movw    curname, %si
+1:      lodsb
+        testb   %al, %al
+        jz      2f
+        movb    %al, %dl
+        movb    $2, %ah
+        int     $0x21
+        jmp     1b
+2:      movw    $msg_crlf, %dx
 fail:   movb    $9, %ah
         int     $0x21
         movw    handle, %dx
@@ -323,7 +334,8 @@ cfgkey: movw    $CFGBUF, %si            # key di (cx characters, lower case) in 
         jmp     16b
 18:     ret
 
-openf:  movw    $0x3d00, %ax            # open file dx: handle in fh, size in eax
+openf:  movw    %dx, curname            # open file dx: handle in fh, size in eax
+        movw    $0x3d00, %ax
         int     $0x21
         jc      err_file
         movw    %ax, fh
@@ -491,7 +503,9 @@ msg_ok:   .ascii "VMXLOAD: hypervisor running\r\n$"
 msg_v86:  .ascii "VMXLOAD: CPU is in V86 mode, remove EMM386\r\n$"
 msg_vmx:  .ascii "VMXLOAD: no VT-x\r\n$"
 msg_xms:  .ascii "VMXLOAD: XMS error\r\n$"
-msg_file: .ascii "VMXLOAD: cannot read a file\r\n$"
+msg_file: .ascii "VMXLOAD: cannot read $"
+msg_crlf: .ascii "\r\n$"
+curname: .word  cfgname
 fname:  .asciz  "HV.BIN"
         .space  80
 sfname: .space  81
