@@ -574,7 +574,7 @@ void hv_main(struct params *p)
     hv_phys = p->hv_phys;
     sf_phys = p->sf_phys; sf_len = p->sf_len; sf_blk = p->sf_blk;
     cpu_init(1);
-    print("hv: long mode, block at %lx\n", hv_phys);
+    print("hv: dossmpsound %s, long mode, block at %lx\n", VERSION, hv_phys);
     if (tsc_calibrate()) halt();
     print("hv: TSC %d MHz\n", (int)(tsc_khz / 1000));
     if (p->env_phys) settings_blaster((const char *)(uint64_t)p->env_phys);

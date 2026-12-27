@@ -7,3 +7,5 @@ testbed/share/
 testbed/probook/
 testbed/.poc/
 testbed/.smoke/
+dist/
+/*.img

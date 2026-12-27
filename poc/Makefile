@@ -1,4 +1,5 @@
-CFLAGS = -O2 -m64 -ffreestanding -fno-pic -mcmodel=kernel -mno-red-zone -mgeneral-regs-only \
+VERSION = 0.1.0
+CFLAGS = -DVERSION='"$(VERSION)"' -O2 -m64 -ffreestanding -fno-pic -mcmodel=kernel -mno-red-zone -mgeneral-regs-only \
          -fno-stack-protector -fcf-protection=none -fno-asynchronous-unwind-tables \
          -fno-tree-loop-distribute-patterns -Wall
 OUT = ../testbed/share
@@ -30,5 +31,19 @@ midi.o: midi.c hv.h tsf/tsf.h
 opl3.o: nuked/opl3.c nuked/opl3.h
 	$(CC) $(CFLAGS) -w -c -o $@ $<
 
+# the release zip: unzipped to C:\ it gives C:\GO.BAT and the folder C:\HV
+dist:
+	$(MAKE) clean
+	$(MAKE) all
+	rm -rf ../dist/tmp && mkdir -p ../dist/tmp/HV
+	cp $(addprefix $(OUT)/,VMXLOAD.COM HV.BIN HV.CFG HVLOG.COM OPLTEST.COM SBTEST.COM MIDITEST.COM) ../dist/tmp/HV/
+	cp GO.BAT README.TXT ../dist/tmp/
+	sed 's/$$/\r/' ../LICENSE > ../dist/tmp/LICENSE.TXT
+	rm -f ../dist/dossmpsound-$(VERSION).zip
+	cd ../dist/tmp && zip -qrX ../dossmpsound-$(VERSION).zip .
+	rm -rf ../dist/tmp
+
 clean:
 	rm -f *.o hv.elf
+
+.PHONY: all dist clean

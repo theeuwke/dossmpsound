@@ -8,6 +8,13 @@ A small VT-x hypervisor traps the card's I/O ports. A second core, hidden from D
 
 **Needs:** an Intel CPU with VT-x unrestricted guest (2010 or later), BIOS or CSM boot, HD Audio.
 
+## Use it
+
+- **Release zip** (Releases page): unzip to `C:\` on the DOS PC, add a General MIDI SoundFont as `C:\HV\GUGS.SF2`, type `GO`. `README.TXT` inside explains the rest.
+- **USB stick:** `./mkstick.sh` builds `dossmpsound-stick.img`: FreeDOS 1.4, dossmpsound and the GeneralUser GS soundfont, downloaded and checked. `./mkstick.sh /dev/disk/by-id/usb-...` also writes it to that stick, after asking. Boot from the stick and type `GO`.
+
+## Source
+
 | Folder | Contents |
 |---|---|
 | `poc/` | Hypervisor, loader, DOS test programs; see [poc/README.md](poc/README.md) |
