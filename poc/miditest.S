@@ -1,5 +1,6 @@
 # MIDITEST.COM: MPU-401 at 330h, driven as DOS games do: reset and UART mode, each answered by FEh,
-# then 2 s of a 440 Hz sine: GS bank 8, program 81 (Sine Wave), note A4.
+# then MIDITEST on an MT-32's display (SysEx; a GM synth ignores it),
+# then 2 s of a 440 Hz sine: GS bank 8, program 81 (Sine Wave), note A4, on channel 2, which an MT-32 also plays (as Sax 3).
 # Other port: as --defsym MPU=0x300.
         .code16
         .text
@@ -81,8 +82,9 @@ puts:   movb    $9, %ah
         int     $0x21
         ret
 
-note_on:  .byte 0xb0, 0x00, 0x08, 0xc0, 0x50, 0xb0, 0x07, 0x7f, 0x90, 0x45, 0x7f
-note_off: .byte 0x80, 0x45, 0x00
+note_on:  .byte 0xf0, 0x41, 0x10, 0x16, 0x12, 0x20, 0x00, 0x00, 0x4d, 0x49, 0x44, 0x49, 0x54, 0x45, 0x53, 0x54, 0x7d, 0xf7
+          .byte 0xb1, 0x00, 0x08, 0xc1, 0x50, 0xb1, 0x07, 0x7f, 0x91, 0x45, 0x7f
+note_off: .byte 0x81, 0x45, 0x00
 note_end:
 msg_ok:    .ascii "MIDITEST: MPU-401 ok\r\n$"
 msg_done:  .ascii "MIDITEST: tone done\r\n$"

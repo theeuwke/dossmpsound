@@ -27,7 +27,9 @@ trap 'rm -rf "$t"' EXIT
 unzip -q $dl/FD14-LiteUSB.zip FD14LITE.img -d "$t"
 mkdir "$t/fd" "$t/hv"
 mcopy -s -n -i "$t/FD14LITE.img@@32256" '::*' "$t/fd/"
+unzip -q -j "$t"/fd/packages/base/choice.zip BIN/CHOICE.EXE -d "$t"/fd/freedos/bin   # menus need it; Lite lacks it
 unzip -q "$zip" -d "$t/hv"
+cp "$t"/hv/HV/LOADFIX.COM "$t"/fd/freedos/bin   # also on the PATH; Lite lacks it
 cp $dl/GeneralUser-GS.sf2 "$t/hv/HV/GUGS.SF2"
 
 # one FAT16 partition from sector 63, with FreeDOS's MBR and boot sector code

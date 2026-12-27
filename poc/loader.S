@@ -1,6 +1,8 @@
-# VMXLOAD.COM [file [soundfont]]: loads the hypervisor (default HV.BIN) into an XMS block, and the soundfont into another,
-# switches to long mode, and comes back here as a VT-x guest. The same trampoline later starts the hidden core.
-# The settings file is the hypervisor's file name with extension CFG; its soundfont= is used when the command line has none.
+# VMXLOAD.COM [file [synth file [synth file]]]: loads the hypervisor (default HV.BIN) into an XMS block, and the synth's
+# files into another: a soundfont, or the MT-32 control and PCM ROMs. It then switches to long mode, and comes back here
+# as a VT-x guest. The same trampoline later starts the hidden core.
+# The settings file is the hypervisor's file name with extension CFG; its mt32= or else its soundfont= is used when the
+# command line names no synth file.
 # The hypervisor reads that file and BLASTER from our memory before DOS resumes.
         .code16
         .text
@@ -15,7 +17,7 @@ P       = 0xE00                 # params in the trampoline page; struct params i
 P_CR3 = 0; P_RSP = 8; P_ENTRY = 16; P_HVPHYS = 24; P_AP = 32; P_TRAMP = 36
 P_CS = 40; P_IP = 44; P_SS = 48; P_SP = 52; P_DS = 56; P_ES = 60; P_FS = 64; P_GS = 68
 P_FLAGS = 72; P_CR0 = 76; P_CR4 = 80; P_GDT = 84; P_IDT = 90; P_SF = 96; P_SFLEN = 100; P_SFBLK = 104
-P_CFG = 108; P_CFGLEN = 112; P_ENV = 116
+P_CFG = 108; P_CFGLEN = 112; P_ENV = 116; P_SF2LEN = 120
 CFGBUF  = 0x4000                # settings file text, after the trampoline page and before BUF
 CFGMAX  = 0x3800
 
@@ -61,10 +63,12 @@ _start:
         movw    %ax, mv_dh
         movw    %ds, mv_src+2
 
-        movw    $0x81, %si              # command line: hypervisor file, then an optional soundfont
+        movw    $0x81, %si              # command line: hypervisor file, then up to two synth files
         movw    $fname, %di
         call    word
         movw    $sfname, %di
+        call    word
+        movw    $sfname2, %di
         call    word
 
         movw    $fname, %si             # settings file: the same name with extension CFG
@@ -101,54 +105,16 @@ _start:
         movb    $0x3e, %ah
         int     $0x21
 
-        cmpb    $0, sfname              # no soundfont on the command line: soundfont= from the settings file
+        cmpb    $0, sfname              # no synth file on the command line: mt32= or soundfont= from the settings file
         jne     7f
-        movw    $CFGBUF, %si
-10:     lodsb                           # start of a line: skip blanks
-        cmpb    $' ', %al
-        je      10b
-        cmpb    $9, %al
-        je      10b
-        decw    %si
+        movw    $key_mt32, %di
+        movw    $4, %cx
+        call    cfgkey
+        cmpb    $0, sfname
+        jne     7f
         movw    $key_sf, %di
         movw    $9, %cx
-11:     lodsb
-        orb     $0x20, %al              # lower case
-        cmpb    (%di), %al
-        jne     13f
-        incw    %di
-        loop    11b
-17:     lodsb                           # blanks, then '='
-        cmpb    $' ', %al
-        je      17b
-        cmpb    $9, %al
-        je      17b
-        cmpb    $'=', %al
-        jne     13f
-12:     lodsb                           # a match: skip blanks, then copy up to a blank or ';'
-        cmpb    $' ', %al
-        je      12b
-        cmpb    $9, %al
-        je      12b
-        movw    $sfname, %di
-14:     cmpb    $' ', %al
-        jbe     15f
-        cmpb    $';', %al
-        je      15f
-        cmpw    $sfname + 80, %di
-        jae     15f
-        stosb
-        lodsb
-        jmp     14b
-15:     movb    $0, (%di)
-        jmp     7f
-13:     movb    -1(%si), %al            # no match: on to the next line
-16:     cmpb    $10, %al
-        je      10b
-        testb   %al, %al
-        jz      7f
-        lodsb
-        jmp     16b
+        call    cfgkey
 7:
         movw    $fname, %dx
         call    openf
@@ -156,10 +122,22 @@ _start:
 
         cmpb    $0, sfname
         je      6f
-        movw    $sfname, %dx
+        cmpb    $0, sfname2             # a second file: its size now, it is read after the first
+        je      8f
+        movw    $sfname2, %dx
+        call    openf
+        movl    %eax, sf2len
+        movb    $0x3e, %ah
+        movw    fh, %bx
+        int     $0x21
+8:      movw    $sfname, %dx
         call    openf
         movl    %eax, sflen
-        leal    (%eax,%eax,2), %edx     # the file, its samples as floats (twice the file), and 4 MB
+        addl    $0xfff, %eax            # the second file starts at the next 4 KB boundary
+        andl    $0xfffff000, %eax
+        movl    %eax, sf2off
+        addl    sf2len, %eax
+        leal    (%eax,%eax,2), %edx     # the files, a soundfont's samples as floats (twice the file), and 4 MB
         shrl    $10, %edx
         addl    $4097, %edx
         movl    %edx, %eax
@@ -179,6 +157,13 @@ _start:
         movw    sfhandle, %ax
         movw    %ax, mv_dh
         movl    $0, mv_dst
+        call    readf
+        cmpb    $0, sfname2
+        je      6f
+        movw    $sfname2, %dx
+        call    openf
+        movl    sf2off, %eax
+        movl    %eax, mv_dst
         call    readf
 6:
         movw    %cs, %ax                # trampoline page: first 4 KB boundary after our image
@@ -213,6 +198,8 @@ _start:
         movl    %eax, P+P_SFLEN(%bx)
         movl    sfblk, %eax
         movl    %eax, P+P_SFBLK(%bx)
+        movl    sf2len, %eax
+        movl    %eax, P+P_SF2LEN(%bx)
         movw    %cs, %ax
         movzwl  %ax, %eax
         shll    $4, %eax
@@ -278,19 +265,63 @@ xfree:  testw   %dx, %dx                # unlock and free XMS block dx, if any
         lcall   *xms
 1:      ret
 
-word:   lodsb                           # next word of the command line at si -> C string at di, if there is one
-        cmpb    $' ', %al
+word:   lodsb                           # next word at si -> C string at di (80 characters at most), if there is one;
+        cmpb    $' ', %al               # a word ends at a blank, a ';' or the end of the line
         je      word
-        cmpb    $0x0d, %al
+        cmpb    $9, %al
+        je      word
+        cmpb    $' ', %al
+        jb      2f
+        cmpb    $';', %al
         je      2f
+        movw    $80, %cx
 1:      stosb
         lodsb
         cmpb    $' ', %al
-        ja      1b
-        movb    $0, %al
+        jbe     3f
+        cmpb    $';', %al
+        loopne  1b
+3:      movb    $0, %al
         stosb
-2:      decw    %si                     # back on the space or CR, for the next call
+2:      decw    %si                     # back on what ended it, for the next call
         ret
+
+cfgkey: movw    $CFGBUF, %si            # key di (cx characters, lower case) in the settings file: its value's
+        movw    %di, %bp                # first two words -> sfname, sfname2
+        movw    %cx, %dx
+10:     lodsb                           # start of a line: skip blanks
+        cmpb    $' ', %al
+        je      10b
+        cmpb    $9, %al
+        je      10b
+        decw    %si
+        movw    %bp, %di
+        movw    %dx, %cx
+11:     lodsb
+        orb     $0x20, %al              # lower case
+        cmpb    (%di), %al
+        jne     13f
+        incw    %di
+        loop    11b
+17:     lodsb                           # blanks, then '='
+        cmpb    $' ', %al
+        je      17b
+        cmpb    $9, %al
+        je      17b
+        cmpb    $'=', %al
+        jne     13f
+        movw    $sfname, %di
+        call    word
+        movw    $sfname2, %di
+        jmp     word
+13:     movb    -1(%si), %al            # no match: on to the next line
+16:     cmpb    $10, %al
+        je      10b
+        testb   %al, %al
+        jz      18f
+        lodsb
+        jmp     16b
+18:     ret
 
 openf:  movw    $0x3d00, %ax            # open file dx: handle in fh, size in eax
         int     $0x21
@@ -443,6 +474,8 @@ sfhandle: .word 0
 sfphys: .long   0
 sflen:  .long   0
 sfblk:  .long   0
+sf2len: .long   0
+sf2off: .long   0
 lockaddr: .long 0
 hvphys: .long   0
 tphys:  .long   0
@@ -462,6 +495,8 @@ msg_file: .ascii "VMXLOAD: cannot read a file\r\n$"
 fname:  .asciz  "HV.BIN"
         .space  80
 sfname: .space  81
+sfname2: .space 81
 cfgname: .space 88
 key_sf: .ascii  "soundfont"
+key_mt32: .ascii "mt32"
 image_end:

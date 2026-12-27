@@ -1,0 +1,63 @@
+name: Game report
+description: How a DOS game or program sounds with dossmpsound
+title: "[Game] "
+labels: ["game"]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game and version
+      placeholder: Doom 1.9 (registered)
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works, music and effects as expected
+        - Partial, some sound missing or wrong
+        - No sound
+        - Crash or hang
+    validations:
+      required: true
+  - type: checkboxes
+    id: devices
+    attributes:
+      label: Sound devices chosen in the game's setup
+      options:
+        - label: AdLib / OPL music
+        - label: Sound Blaster effects
+        - label: General MIDI (MPU-401) music
+  - type: input
+    id: settings
+    attributes:
+      label: BLASTER and the game's sound settings
+      placeholder: "BLASTER=A220 I7 D1 P330 T3; game setup: SB at 220h, IRQ 7, DMA 1"
+  - type: input
+    id: version
+    attributes:
+      label: dossmpsound version
+      description: The first line of the log
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: PC
+      description: Model, CPU and DOS, or "QEMU test bed"
+      placeholder: HP ProBook 6760b, i5-2530M, FreeDOS 1.4
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What happened
+      description: What you heard, what was missing, any workaround
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Output of C:\HV\HVLOG > C:\HV\LOG.TXT
+      render: text

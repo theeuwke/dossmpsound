@@ -242,6 +242,7 @@ static void settings_file(char *s)
 {
     static const struct { const char *sec, *key; int *v; } keys[] = {
         { "mpu", "soundfont", 0 },                      /* read by VMXLOAD */
+        { "mpu", "mt32", 0 },
         { "mixer", "opl", &cfg.opl }, { "mixer", "sb", &cfg.sb }, { "mixer", "midi", &cfg.midi } };
     char sec[16] = "";
     while (*s) {
@@ -527,7 +528,7 @@ static int vmx_setup(struct params *p)
 /* ---- the hidden core ---- */
 static volatile int ap_state;                           /* 0 starting, 1 running, <0 failed */
 volatile int midi_ok;
-static uint32_t sf_phys, sf_len, sf_blk;
+static uint32_t sf_phys, sf_len, sf_blk, sf2_len;
 
 static void sse_init(void)                              /* for midi.c, the only code built with SSE */
 {
@@ -543,8 +544,13 @@ static void ap_main(void)
     int e = hda_init();
     if (!e && sf_len) {
         sse_init();
-        midi_ok = !midi_init((void *)(uint64_t)sf_phys, sf_len, sf_blk);
-        print(midi_ok ? "midi: soundfont loaded, %d KB\n" : "midi: soundfont not usable\n", (int)(sf_len >> 10));
+        if (sf2_len) {
+            midi_ok = mt32_init((uint8_t *)(uint64_t)sf_phys, sf_len, sf2_len, sf_blk) ? 0 : 2;
+            print(midi_ok ? "mt32: ready\n" : "mt32: not usable\n");
+        } else {
+            midi_ok = !midi_init((void *)(uint64_t)sf_phys, sf_len, sf_blk);
+            print(midi_ok ? "midi: soundfont loaded, %d KB\n" : "midi: soundfont not usable\n", (int)(sf_len >> 10));
+        }
     }
     ap_state = e ? e : 1;
     if (e) halt();
@@ -572,7 +578,7 @@ void hv_main(struct params *p)
     if (p->ap) ap_main();
     memset(__bss_start, 0, __bss_end - __bss_start);
     hv_phys = p->hv_phys;
-    sf_phys = p->sf_phys; sf_len = p->sf_len; sf_blk = p->sf_blk;
+    sf_phys = p->sf_phys; sf_len = p->sf_len; sf_blk = p->sf_blk; sf2_len = p->sf2_len;
     cpu_init(1);
     print("hv: dossmpsound %s, long mode, block at %lx\n", VERSION, hv_phys);
     if (tsc_calibrate()) halt();

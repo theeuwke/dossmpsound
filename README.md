@@ -1,6 +1,6 @@
 # dossmpsound
 
-A sound card for DOS that runs on an idle core of a multi-core PC. DOS sees an OPL3, a Sound Blaster 2.0 and an MPU-401 General MIDI synth that behave like real hardware.
+A sound card for DOS that runs on an idle core of a multi-core PC. DOS sees an OPL3, a Sound Blaster 2.0 and an MPU-401 with a General MIDI or MT-32 synth, which behave like real hardware.
 
 A small VT-x hypervisor traps the card's I/O ports. A second core, hidden from DOS, synthesises the sound and plays it through the PC's HD Audio.
 
@@ -10,7 +10,7 @@ A small VT-x hypervisor traps the card's I/O ports. A second core, hidden from D
 
 ## Use it
 
-- **Release zip** (Releases page): unzip to `C:\` on the DOS PC, add a General MIDI SoundFont as `C:\HV\GUGS.SF2`, type `GO`. `README.TXT` inside explains the rest.
+- **Release zip** (Releases page): unzip to `C:\` on the DOS PC, add a General MIDI SoundFont as `C:\HV\GUGS.SF2`, type `GO`. For the MT-32, name your own control and PCM ROMs in `C:\HV\HV.CFG`. `README.TXT` inside explains the rest.
 - **USB stick:** `./mkstick.sh` builds `dossmpsound-stick.img`: FreeDOS 1.4, dossmpsound and the GeneralUser GS soundfont, downloaded and checked. `./mkstick.sh /dev/disk/by-id/usb-...` also writes it to that stick, after asking. Boot from the stick and type `GO`.
 
 ## Source
@@ -22,4 +22,4 @@ A small VT-x hypervisor traps the card's I/O ports. A second core, hidden from D
 
 ## License
 
-GNU LGPL, version 2.1 or (at your option) any later version; see [LICENSE](LICENSE). Bundled: Nuked OPL3 (`poc/nuked`, LGPL-2.1-or-later) and TinySoundFont (`poc/tsf`, MIT).
+GNU LGPL, version 2.1 or (at your option) any later version; see [LICENSE](LICENSE). Bundled: Nuked OPL3 (`poc/nuked`, LGPL-2.1-or-later), TinySoundFont (`poc/tsf`, MIT) and libmt32emu from Munt (`poc/munt`, LGPL-2.1-or-later).

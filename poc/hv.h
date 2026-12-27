@@ -16,6 +16,7 @@ struct params {
     uint16_t idt_lim; uint32_t idt_base;
     uint32_t sf_phys, sf_len, sf_blk;   /* soundfont XMS block: address, file length, block length; 0 if none */
     uint32_t cfg_phys, cfg_len, env_phys;   /* settings file text (NUL-terminated) and environment, in the loader's memory */
+    uint32_t sf2_len;                   /* a second synth file in the same block, at the next 4 KB after the first: MT-32 ROMs */
 } __attribute__((packed));
 
 /* settings from BLASTER and the settings file (hv.c), fixed before DOS starts */
@@ -55,10 +56,14 @@ extern struct ring midi_ring;
 uint8_t mpu_in(uint16_t port);
 void mpu_out(uint16_t port, uint8_t v);
 
-/* midi.c: the hidden core's soundfont synth */
+/* midi.c: the hidden core's soundfont synth; midi_ok is 1 for it, 2 for the MT-32 */
 extern volatile int midi_ok;
 int midi_init(void *font, uint32_t len, uint32_t blk);
 void midi_render(int16_t *buf, int frames);  /* stereo, overwrites buf */
+
+/* mt32.cpp: the hidden core's MT-32 (Munt) */
+int mt32_init(uint8_t *blk, uint32_t len1, uint32_t len2, uint32_t blk_len);
+void mt32_render(int16_t *buf, int frames);
 
 /* hda.c */
 int hda_init(void);

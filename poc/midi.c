@@ -20,9 +20,9 @@ static void *hrealloc(void *old, size_t n)
     return p;
 }
 
-/* libm stand-ins on the x87; TSF uses them per note and per 64-sample block, not per sample */
-static double log2_(double x) { double r; __asm__("fld1\n\tfxch\n\tfyl2x" : "=t"(r) : "0"(x)); return r; }
-static double exp2_(double x)
+/* libm stand-ins on the x87; TSF uses them per note and per 64-sample block, not per sample; mt32.cpp uses them too */
+double log2_(double x) { double r; __asm__("fld1\n\tfxch\n\tfyl2x" : "=t"(r) : "0"(x)); return r; }
+double exp2_(double x)
 {
     if (x < -1000) return 0;
     if (x > 1000) x = 1000;
@@ -78,7 +78,7 @@ static void midi_msg(int st, int d0, int d1)
     }                                                   /* aftertouch (A, D) is ignored */
 }
 
-/* shortcut: SysEx is skipped, so GS/GM resets and MT-32 messages do nothing; the MT-32 step needs it */
+/* shortcut: SysEx is skipped, so GS/GM resets do nothing; add them when a game needs them */
 static void midi_byte(uint8_t b)
 {
     static uint8_t st, d[2], n, sysex;
@@ -99,6 +99,7 @@ static void midi_byte(uint8_t b)
 void midi_render(int16_t *buf, int frames)
 {
     uint32_t t;
+    if (midi_ok == 2) { mt32_render(buf, frames); return; }
     while ((t = midi_ring.tail) != __atomic_load_n(&midi_ring.head, __ATOMIC_ACQUIRE)) {
         midi_byte(midi_ring.buf[t % RING_SIZE]);
         __atomic_store_n(&midi_ring.tail, t + 1, __ATOMIC_RELEASE);
