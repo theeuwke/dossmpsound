@@ -1,0 +1,9 @@
+*.o
+poc/hv.elf
+testbed/*.img
+testbed/*.wav
+testbed/dl/
+testbed/share/
+testbed/probook/
+testbed/.poc/
+testbed/.smoke/
